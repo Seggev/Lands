@@ -1,0 +1,600 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>אתגר הטריוויה הגדול: סוניק וסופר מריו</title>
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js"></script>
+    <style>
+        :root {
+            --sonic-blue: #0066ff;
+            --sonic-dark: #003b99;
+            --mario-red: #e60012;
+            --gold: #ffcc00;
+            --bg-gradient: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+            --card-bg: #ffffff;
+            --text-main: #1e293b;
+            --correct: #10b981;
+            --wrong: #ef4444;
+        }
+
+        * {
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+        }
+
+        body {
+            margin: 0;
+            padding: 0;
+            background: var(--bg-gradient);
+            color: var(--text-main);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            overflow-x: hidden;
+        }
+
+        .container {
+            width: 94%;
+            max-width: 780px;
+            margin: 20px auto;
+        }
+
+        /* Header & Scoreboard */
+        .header {
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(10px);
+            border-radius: 20px;
+            padding: 16px 24px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            color: white;
+            margin-bottom: 18px;
+            border: 1px solid rgba(255,255,255,0.15);
+            box-shadow: 0 8px 32px rgba(0,0,0,0.2);
+        }
+
+        .badge {
+            background: var(--gold);
+            color: #111;
+            font-weight: 800;
+            padding: 6px 14px;
+            border-radius: 50px;
+            font-size: 1rem;
+            box-shadow: 0 3px 10px rgba(255, 204, 0, 0.4);
+        }
+
+        .progress-wrapper {
+            width: 100%;
+            height: 12px;
+            background: rgba(255, 255, 255, 0.15);
+            border-radius: 999px;
+            overflow: hidden;
+            margin-bottom: 20px;
+        }
+
+        .progress-bar {
+            height: 100%;
+            width: 0%;
+            background: linear-gradient(90deg, var(--sonic-blue), var(--gold), var(--mario-red));
+            transition: width 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+            border-radius: 999px;
+        }
+
+        /* Card */
+        .quiz-card {
+            background: var(--card-bg);
+            border-radius: 28px;
+            padding: 32px 28px;
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.35);
+            transition: transform 0.3s ease;
+            position: relative;
+        }
+
+        .meta-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 18px;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+
+        .category-tag {
+            padding: 6px 16px;
+            border-radius: 50px;
+            font-weight: 700;
+            font-size: 0.95rem;
+            color: white;
+        }
+
+        .cat-sonic {
+            background: linear-gradient(135deg, var(--sonic-blue), var(--sonic-dark));
+        }
+
+        .cat-mario {
+            background: linear-gradient(135deg, var(--mario-red), #b3000e);
+        }
+
+        .difficulty-tag {
+            font-size: 0.9rem;
+            font-weight: 700;
+            color: #64748b;
+            background: #f1f5f9;
+            padding: 6px 14px;
+            border-radius: 50px;
+        }
+
+        .question-text {
+            font-size: 1.55rem;
+            font-weight: 800;
+            line-height: 1.4;
+            margin-bottom: 26px;
+            color: #0f172a;
+        }
+
+        /* Options Grid */
+        .options-grid {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 14px;
+        }
+
+        .option-btn {
+            background: #f8fafc;
+            border: 3px solid #e2e8f0;
+            border-radius: 18px;
+            padding: 18px 22px;
+            font-size: 1.2rem;
+            font-weight: 700;
+            color: #1e293b;
+            text-align: right;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            min-height: 68px;
+        }
+
+        .option-btn:hover:not(:disabled) {
+            border-color: var(--sonic-blue);
+            background: #eff6ff;
+            transform: translateY(-2px);
+        }
+
+        .option-btn:active:not(:disabled) {
+            transform: scale(0.98);
+        }
+
+        .option-letter {
+            width: 38px;
+            height: 38px;
+            border-radius: 50%;
+            background: #e2e8f0;
+            color: #334155;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 800;
+            flex-shrink: 0;
+            font-size: 1.1rem;
+        }
+
+        /* Feedback States */
+        .option-btn.correct {
+            background: #dcfce7;
+            border-color: var(--correct);
+            color: #065f46;
+            animation: popSuccess 0.45s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+
+        .option-btn.correct .option-letter {
+            background: var(--correct);
+            color: white;
+        }
+
+        .option-btn.wrong {
+            background: #fee2e2;
+            border-color: var(--wrong);
+            color: #991b1b;
+            animation: shakeWrong 0.45s ease;
+        }
+
+        .option-btn.wrong .option-letter {
+            background: var(--wrong);
+            color: white;
+        }
+
+        .option-btn:disabled {
+            cursor: default;
+        }
+
+        /* Feedback Banner */
+        .feedback-banner {
+            margin-top: 22px;
+            padding: 16px 20px;
+            border-radius: 16px;
+            font-size: 1.2rem;
+            font-weight: 800;
+            text-align: center;
+            display: none;
+            animation: fadeIn 0.3s ease;
+        }
+
+        .feedback-banner.show-correct {
+            display: block;
+            background: #dcfce7;
+            color: #166534;
+            border: 2px solid #86efac;
+        }
+
+        .feedback-banner.show-wrong {
+            display: block;
+            background: #fee2e2;
+            color: #991b1b;
+            border: 2px solid #fca5a5;
+        }
+
+        .next-btn {
+            margin-top: 20px;
+            width: 100%;
+            padding: 18px;
+            border: none;
+            border-radius: 18px;
+            background: linear-gradient(135deg, var(--sonic-blue), #2563eb);
+            color: white;
+            font-size: 1.3rem;
+            font-weight: 800;
+            cursor: pointer;
+            display: none;
+            box-shadow: 0 8px 20px rgba(37, 99, 235, 0.35);
+            transition: transform 0.2s ease;
+        }
+
+        .next-btn:active {
+            transform: scale(0.98);
+        }
+
+        /* Start & End Screens */
+        .screen-center {
+            text-align: center;
+            padding: 20px 10px;
+        }
+
+        .hero-title {
+            font-size: 2.2rem;
+            font-weight: 900;
+            margin-bottom: 12px;
+            background: linear-gradient(90deg, var(--sonic-blue), var(--mario-red));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .hero-subtitle {
+            font-size: 1.15rem;
+            color: #475569;
+            margin-bottom: 28px;
+            line-height: 1.6;
+        }
+
+        .primary-action-btn {
+            background: linear-gradient(135deg, var(--mario-red), #ff2a3c);
+            color: white;
+            border: none;
+            padding: 20px 42px;
+            font-size: 1.4rem;
+            font-weight: 800;
+            border-radius: 999px;
+            cursor: pointer;
+            box-shadow: 0 10px 25px rgba(230, 0, 18, 0.4);
+            transition: transform 0.2s ease;
+        }
+
+        .primary-action-btn:active {
+            transform: scale(0.96);
+        }
+
+        .score-circle {
+            width: 160px;
+            height: 160px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, var(--gold), #f59e0b);
+            color: #111;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            margin: 20px auto;
+            font-weight: 900;
+            box-shadow: 0 12px 30px rgba(245, 158, 11, 0.4);
+        }
+
+        .score-number {
+            font-size: 2.8rem;
+            line-height: 1;
+        }
+
+        /* Floating Ring Effect */
+        .floating-ring {
+            position: fixed;
+            font-size: 2.5rem;
+            pointer-events: none;
+            z-index: 9999;
+            animation: floatUpRing 1s ease-out forwards;
+        }
+
+        @keyframes popSuccess {
+            0% { transform: scale(1); }
+            40% { transform: scale(1.04); }
+            100% { transform: scale(1); }
+        }
+
+        @keyframes shakeWrong {
+            0%, 100% { transform: translateX(0); }
+            20% { transform: translateX(-10px); }
+            40% { transform: translateX(10px); }
+            60% { transform: translateX(-7px); }
+            80% { transform: translateX(7px); }
+        }
+
+        @keyframes floatUpRing {
+            0% { opacity: 1; transform: translateY(0) scale(0.8) rotate(0deg); }
+            100% { opacity: 0; transform: translateY(-110px) scale(1.5) rotate(360deg); }
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(6px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <div class="header" id="topHeader" style="display: none;">
+        <div style="font-weight: 800; font-size: 1.1rem;">שאלה <span id="qNumber">1</span> מתוך 50</div>
+        <div class="badge">⭐ ניקוד: <span id="scoreDisplay">0</span></div>
+        <div style="font-weight: 700; font-size: 0.95rem;">🔥 רצף: <span id="streakDisplay">0</span></div>
+    </div>
+
+    <div class="progress-wrapper" id="progressWrapper" style="display: none;">
+        <div class="progress-bar" id="progressBar"></div>
+    </div>
+
+    <div class="quiz-card">
+        <!-- מסך פתיחה -->
+        <div id="startScreen" class="screen-center">
+            <div style="font-size: 3.5rem; margin-bottom: 10px;">🦔⚡🍄</div>
+            <h1 class="hero-title">אתגר הטריוויה הגדול!</h1>
+            <p class="hero-subtitle">
+                50 שאלות על <strong>סוניק הקיפוד</strong> (הסרטים, הסדרות והקומיקס החדש) ועל <strong>סרטי סופר מריו החדשים</strong>.<br>
+                השאלות מתחילות מהקל והופכות למאתגרות יותר ככל שמתקדמים!
+            </p>
+            <button class="primary-action-btn" onclick="startQuiz()">התחל את האתגר! 🚀</button>
+        </div>
+
+        <!-- מסך שאלות -->
+        <div id="quizScreen" style="display: none;">
+            <div class="meta-row">
+                <span id="categoryBadge" class="category-tag cat-sonic">סוניק הקיפוד</span>
+                <span id="difficultyBadge" class="difficulty-tag">רמה: התחלה</span>
+            </div>
+            <div class="question-text" id="questionText"></div>
+            <div class="options-grid" id="optionsContainer"></div>
+            <div id="feedbackBanner" class="feedback-banner"></div>
+            <button id="nextBtn" class="next-btn" onclick="nextQuestion()">לשאלה הבאה ⬅️</button>
+        </div>
+
+        <!-- מסך סיום -->
+        <div id="endScreen" class="screen-center" style="display: none;">
+            <div style="font-size: 3.5rem;">🏆🎉</div>
+            <h2 class="hero-title">כל הכבוד! סיימת את האתגר!</h2>
+            <div class="score-circle">
+                <div class="score-number" id="finalScore">0</div>
+                <div style="font-size: 1rem;">מתוך 50</div>
+            </div>
+            <p class="hero-subtitle" id="finalMessage"></p>
+            <button class="primary-action-btn" onclick="restartQuiz()">שחק שוב 🔄</button>
+        </div>
+    </div>
+</div>
+
+<script>
+    const quizData = [{"q": "מהו צבע הנעליים המפורסם של סוניק הקיפוד?", "options": ["צהוב בוהק", "כחול כהה", "ירוק עם שרוכים שחורים", "אדום עם פס לבן ואבזם זהב"], "answer": 3, "category": "סוניק הקיפוד"}, {"q": "מהו שמו של השועל בעל שני הזנבות וחברו הטוב ביותר של סוניק?", "options": ["סילבר", "שאדו", "נאקלס", "טיילס"], "answer": 3, "category": "סוניק הקיפוד"}, {"q": "מה המקצוע של מריו ולואיג'י בתחילת סרט האנימציה 'האחים סופר מריו' (2023)?", "options": ["שרברבים", "נהגי מונית", "נגרים", "טבחים"], "answer": 0, "category": "סופר מריו"}, {"q": "באיזו עיר מתגוררים מריו ולואיג'י לפני שהם נשאבים לעולם הפטריות?", "options": ["ברוקלין", "בוסטון", "שיקגו", "לוס אנג'לס"], "answer": 0, "category": "סופר מריו"}, {"q": "מהו שמו של השוטר האנושי שמאמץ את סוניק בסרטים?", "options": ["טום וואקאוסקי", "סוכן סטון", "מפקד וולטרס", "וייד וויפל"], "answer": 0, "category": "סוניק הקיפוד"}, {"q": "איזה חפץ מאפשר לסוניק לפתוח שערים לעולמות אחרים בסרטים?", "options": ["טבעות זהב", "מפת הכוכבים", "קוצים חשמליים", "אמרלד הכאוס"], "answer": 0, "category": "סוניק הקיפוד"}, {"q": "מהי המטרה של באוזר בסרט סופר מריו הראשון (2023)?", "options": ["להשמיד את עולם הקרח", "להתחתן עם הנסיכה פיץ'", "להפוך לענק", "לגנוב את הכובע של מריו"], "answer": 1, "category": "סופר מריו"}, {"q": "מי מדבב את דמותו של דוקטור רובוטניק (אגמן) בסרטי סוניק?", "options": ["אידריס אלבה", "קיאנו ריבס", "ג'ים קארי", "בן שוורץ"], "answer": 2, "category": "סוניק הקיפוד"}, {"q": "איזו יצורה כחולה כלואה בכלוב של באוזר ומתלהבת מהמוות בסרט סופר מריו?", "options": ["לומאלי", "רוזלינה", "טואדט", "בירדו"], "answer": 0, "category": "סופר מריו"}, {"q": "מהו שמו של הקיפוד השחור והאדום שמופיע כנבל הראשי בסרט 'סוניק 3'?", "options": ["סקורג'", "מפיליס", "מטאל סוניק", "שאדו"], "answer": 3, "category": "סוניק הקיפוד"}, {"q": "איזה שיר מפורסם מנגן באוזר על הפסנתר עבור הנסיכה פיץ'?", "options": ["ממלכת הפטריות", "פיצ'ס", "אש ודרקונים", "מריו"], "answer": 1, "category": "סופר מריו"}, {"q": "מאיזה שבט מגיע נאקלס האקידנה?", "options": ["שבט העטלפים", "שבט השועלים", "שבט האקידנות", "שבט הינשופים"], "answer": 2, "category": "סוניק הקיפוד"}, {"q": "מה שם העיירה השקטה במונטנה שבה סוניק מתחבא בתחילת הסרט הראשון?", "options": ["אמרלד טאון", "סטיישן סקוור", "גרין הילס", "סנטרל סיטי"], "answer": 2, "category": "סוניק הקיפוד"}, {"q": "איזה כוח-על מקבל מריו כשהוא אוכל פטריית מיני בסרט?", "options": ["הוא הופך לחתול", "הוא עף באוויר", "הוא הופך לקטן מאוד", "הוא יורה אש"], "answer": 2, "category": "סופר מריו"}, {"q": "איזה שחקן מדבב את שאדו הקיפוד בסרט 'סוניק 3'?", "options": ["קיאנו ריבס", "אידריס אלבה", "רוברט פטינסון", "היידן כריסטנסן"], "answer": 0, "category": "סוניק הקיפוד"}, {"q": "מהו שמה של הינשופה שגידלה את סוניק בילדותו ונתנה לו את שקיק הטבעות?", "options": ["אתנה", "לונגקלאו", "ווינד-ווינג", "אורורה"], "answer": 1, "category": "סוניק הקיפוד"}, {"q": "כיצד נקראת העוזרת הנאמן של דוקטור רובוטניק שמכין לו לאטה עם חלב עיזים?", "options": ["סוכן רוק", "סוכן איירון", "סוכן סטיל", "סוכן סטון"], "answer": 3, "category": "סוניק הקיפוד"}, {"q": "מול מי נלחם מריו בזירה של ממלכת הג'ונגל כדי לזכות בצבא של הקונגים?", "options": ["דונקי קונג", "פאנקי קונג", "קראנקי קונג", "דידי קונג"], "answer": 0, "category": "סופר מריו"}, {"q": "מהי התלבושת שמעניקה למריו יכולת לטפס על קירות ולשרוט אויבים בקרב מול דונקי קונג?", "options": ["מריו דבורה", "מריו פינגווין", "מריו חתול", "מריו טאנוקי"], "answer": 2, "category": "סופר מריו"}, {"q": "בסדרה 'סוניק פריים', איזה חפץ שובר סוניק בטעות וגורם להתנפצות היקום לרסיסים?", "options": ["המאסטר אמרלד", "פריזמת הפרדוקס", "יהלום הפנטום", "כתר הכאוס"], "answer": 1, "category": "סוניק הקיפוד"}, {"q": "מהו שמו של הכפיל של טיילס בעולם האפל 'ניו יוק סיטי' בסדרה 'סוניק פריים'?", "options": ["ניין", "מאנגי", "ראסטי", "סיילס"], "answer": 0, "category": "סוניק הקיפוד"}, {"q": "מהו שמה של בת דודתו של פרופסור ג'רלד רובוטניק, שהייתה חברתו היחידה של שאדו?", "options": ["מריה", "בלייז", "קרים", "איימי"], "answer": 0, "category": "סוניק הקיפוד"}, {"q": "איזה פאוור-אפ לוקחת הנסיכה פיץ' בקרב הסופי בחתונה מול באוזר?", "options": ["פרח הקרח", "כוכב העל", "נוצת הרחף", "פרח האש"], "answer": 0, "category": "סופר מריו"}, {"q": "מה שם הארגון הצבאי הסודי שרודף אחרי סוניק ושאדו בסרטים השני והשלישי?", "options": ["A.R.G.U.S", "M.E.C.H", "G.U.N", "S.H.I.E.L.D"], "answer": 2, "category": "סוניק הקיפוד"}, {"q": "בקומיקס של IDW, מהו שמה של הלמורית הנלהבת בעלת הזנב הארוך והגמיש שמתחברת לסוניק?", "options": ["ג'ול", "טאנגל", "וויספר", "סרג'"], "answer": 1, "category": "סוניק הקיפוד"}, {"q": "בקומיקס של IDW, מהו הנשק המיוחד של וויספר הזאבה?", "options": ["רובה וויספון", "קשת חשמלית", "חרב אנרגיה", "פטיש פיקו"], "answer": 0, "category": "סוניק הקיפוד"}, {"q": "איזה כוכב-על מופיע בפרסומת הטלוויזיה של האחים מריו בתחילת הסרט?", "options": ["וואריו", "ג'וזפה", "ספייק", "פאולין"], "answer": 1, "category": "סופר מריו"}, {"q": "מהו שמו של הבוס הקודם של מריו ולואיג'י בעבודת ההריסות בברוקלין?", "options": ["ביג בוס", "מר צ'יז", "פורמן ספייק", "אנטוניו"], "answer": 2, "category": "סופר מריו"}, {"q": "בסדרה 'נאקלס', את מי מאמן נאקלס להפוך ללוחם אקידנה אמיתי?", "options": ["סוכן סטון", "טום וואקאוסקי", "וייד וויפל", "קרייזי קארל"], "answer": 2, "category": "סוניק הקיפוד"}, {"q": "באיזה ספורט משתתפים נאקלס ווייד בטורניר הגדול ברינו בסדרה 'נאקלס'?", "options": ["אגרוף", "באולינג", "בייסבול", "היאבקות"], "answer": 1, "category": "סוניק הקיפוד"}, {"q": "מה קורה למריו וללואיג'י כשהם משיגים יחד את כוכב העל בקרב האחרון בברוקלין?", "options": ["הם מקבלים כנפיים", "הם הופכים לבלתי פגיעים ומביסים את צבא באוזר", "הם מתכווצים", "הם משתגרים חזרה לממלכת הפטריות"], "answer": 1, "category": "סופר מריו"}, {"q": "מהו שמה של העיירה המבודדת שבה מתרחשת הסדרה 'סוניק בום'?", "options": ["כפר חסר שם", "אמרלד קוסט", "סטיישן סקוור", "גרין היל"], "answer": 0, "category": "סוניק הקיפוד"}, {"q": "מי היא הדמות הפראית בעלת הבומרנג שמצטרפת לחבורה בסדרה 'סוניק בום'?", "options": ["סטיקס הגירית", "איימי רוז", "רוז' העטלפה", "בלייז החתולה"], "answer": 0, "category": "סוניק הקיפוד"}, {"q": "מה מופיע בסצנה שאחרי הכתוביות בסרט 'האחים סופר מריו' (2023)?", "options": ["וואריו מופיע", "רוזלינה נוחתת", "ביצה ירוקה עם נקודות בוקעת בביוב של ברוקלין", "באוזר בורח מהכלוב"], "answer": 2, "category": "סופר מריו"}, {"q": "מי מפעיל את החליפה של סופר-מריו או את ה-Kart שלו בדרך לניצחון על גשר הקשת בענן?", "options": ["פיץ' מפוצצת את הגשר", "טואד נוהג במקומם", "מריו ודונקי קונג נבלעים על ידי צלופח ענק", "קאמק מטיל כישוף"], "answer": 2, "category": "סופר מריו"}, {"q": "בקומיקס של IDW, מהו שמו של הפלטיפוס המדען שמעריץ את אגמן ויוצר את סרג' וקיט?", "options": ["דוקטור פיניטבוס", "דוקטור סניבלי", "דוקטור נגה", "דוקטור סטארליין"], "answer": 3, "category": "סוניק הקיפוד"}, {"q": "בקומיקס של IDW, איזו מגפה מכנית הפכה יצורים חיים לרובוטים חסרי בינה?", "options": ["מגפת הרסט", "וירוס המתכת", "סייבר-פלאג", "כאוס-דרייב"], "answer": 1, "category": "סוניק הקיפוד"}, {"q": "כיצד מצליח סוניק לרפא את העולם מווירוס המתכת בסיום הסאגה בקומיקס של IDW?", "options": ["הופך לסופר סוניק וסופר סילבר ומשגרים את הווירוס לשמש", "אגמן ממציא נוגדן", "משתמש במכונת הזמן של טיילס", "נאקלס מנפץ את מקור הכוח"], "answer": 0, "category": "סוניק הקיפוד"}, {"q": "בסרט 'סוניק 3', מי מגלם את פרופסור ג'רלד רובוטניק (סבו של אגמן)?", "options": ["קריסטן ריטר", "ג'ים קארי בתפקיד כפול", "ביל היידר", "אידריס אלבה"], "answer": 1, "category": "סוניק הקיפוד"}, {"q": "מהו שמו של תותח החלל הענק שבנה ג'רלד רובוטניק כדי להשמיד את כדור הארץ בסרט 'סוניק 3'?", "options": ["מושבת החלל ארק", "כוכב המוות אג", "לייזר הכאוס", "תותח האקליפס"], "answer": 3, "category": "סוניק הקיפוד"}, {"q": "בסרט 'האחים סופר מריו' (2023), איזה ירק מריו שונא לאכול בארוחת הערב המשפחתית?", "options": ["גזר", "ברוקולי", "פטריות", "אפונה"], "answer": 2, "category": "סופר מריו"}, {"q": "מהו שמו של הקוסם נאמן-הבאוזר שמנגן בפסנתר ועוזר לו לתכנן את החתונה?", "options": ["איגי", "לודוויג", "קאמק", "באוזר ג'וניור"], "answer": 2, "category": "סופר מריו"}, {"q": "בסרט 'סוניק 2', באיזה בית קפה בסיביר סוניק וטיילס רוקדים כדי להינצל מקפיאה?", "options": ["תחנת הקרח", "הדוב הקפוא", "קפה סיביר", "פונדק אמצע הדרך"], "answer": 3, "category": "סוניק הקיפוד"}, {"q": "בקומיקס של IDW, מהו שמם של צמד הנבלים שדוקטור סטארליין יצר ככפילים של סוניק וטיילס?", "options": ["זאבוק וזאז", "סרג' וקיט", "קלאץ' ומימיק", "ראף וטאמבל"], "answer": 1, "category": "סוניק הקיפוד"}, {"q": "בסדרה 'סוניק פריים', מהו שמה של מועצת המדענים המרושעת ששולטת בניו יוק סיטי?", "options": ["הנהגת אגמן", "מועצת הכאוס", "סינדיקט הברזל", "האימפריה המכנית"], "answer": 1, "category": "סוניק הקיפוד"}, {"q": "מהי סיסמת האינטרנט האלחוטי במפקדה של דוקטור רובוטניק בסרט הראשון של סוניק?", "options": ["איי קיו 300", "אי אפשר לתפוס אותי", "רובוטניק מנצח", "אגמן שולט"], "answer": 1, "category": "סוניק הקיפוד"}, {"q": "בסרט סופר מריו (2023), כיצד הגיעה הנסיכה פיץ' לממלכת הפטריות כשהייתה תינוקת?", "options": ["נולדה בארמון", "נפלה מכוכב", "הובאה על ידי חסידה", "זחלה דרך צינור מסתורי"], "answer": 3, "category": "סופר מריו"}, {"q": "בסרט 'סוניק 3', אילו שתי דמויות מפורסמות מופיעות בסצנות שאחרי הכתוביות?", "options": ["סילבר ובלייז", "רוז' וקרים", "איימי רוז ומטאל סוניק", "וקטור ואספיו"], "answer": 2, "category": "סוניק הקיפוד"}, {"q": "בקומיקס של IDW, איזו דמות היא משנה-צורה תמנון שבגד בצוות של וויספר?", "options": ["סטארליין", "מימיק", "קלאץ'", "זאבוק"], "answer": 1, "category": "סוניק הקיפוד"}, {"q": "באיזה אופן מתמודד מריו עם הקריירה של אביו שטוען שהוא 'גורר את לואיג'י למטה'?", "options": ["פורש מעסקי השרברבות", "עובר לגור אצל ספייק", "כותב מכתב התנצלות", "עוזב את שולחן האוכל, נכנס לחדרו ומשחק במשחק רטרו"], "answer": 3, "category": "סופר מריו"}];
+
+    let currentIdx = 0;
+    let score = 0;
+    let streak = 0;
+    let answered = false;
+
+    const letters = ["א'", "ב'", "ג'", "ד'"];
+
+    // צלילים פשוטים עם Web Audio API (ללא צורך בקבצי סאונד חיצוניים)
+    const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+
+    function playSound(type) {
+        if (audioCtx.state === 'suspended') {
+            audioCtx.resume();
+        }
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+
+        const now = audioCtx.currentTime;
+        if (type === 'correct') {
+            // צליל טבעת / מטבע שמח
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(987.77, now); // B5
+            osc.frequency.setValueAtTime(1318.51, now + 0.08); // E6
+            gain.gain.setValueAtTime(0.2, now);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.35);
+            osc.start(now);
+            osc.stop(now + 0.35);
+        } else {
+            // צליל טעות נמוך
+            osc.type = 'sawtooth';
+            osc.frequency.setValueAtTime(220, now);
+            osc.frequency.linearRampToValueAtTime(140, now + 0.28);
+            gain.gain.setValueAtTime(0.15, now);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.3);
+            osc.start(now);
+            osc.stop(now + 0.3);
+        }
+    }
+
+    function spawnFloatingRing(x, y) {
+        const el = document.createElement('div');
+        el.className = 'floating-ring';
+        el.textContent = '💍';
+        el.style.left = (x - 20) + 'px';
+        el.style.top = (y - 20) + 'px';
+        document.body.appendChild(el);
+        setTimeout(() => el.remove(), 1000);
+    }
+
+    function triggerConfetti(isBig = false) {
+        if (typeof confetti === 'function') {
+            confetti({
+                particleCount: isBig ? 140 : 55,
+                spread: isBig ? 90 : 65,
+                origin: { y: 0.65 },
+                colors: ['#0066ff', '#ffcc00', '#e60012', '#10b981']
+            });
+        }
+    }
+
+    function getDifficultyLabel(index) {
+        if (index < 15) return "רמה 1: חימום קל 🟢";
+        if (index < 35) return "רמה 2: אתגר בינוני 🟡";
+        return "רמה 3: מאסטר אמיתי 🔴";
+    }
+
+    function startQuiz() {
+        document.getElementById('startScreen').style.display = 'none';
+        document.getElementById('topHeader').style.display = 'flex';
+        document.getElementById('progressWrapper').style.display = 'block';
+        document.getElementById('quizScreen').style.display = 'block';
+        loadQuestion();
+    }
+
+    function loadQuestion() {
+        answered = false;
+        const item = quizData[currentIdx];
+
+        document.getElementById('qNumber').textContent = currentIdx + 1;
+        document.getElementById('scoreDisplay').textContent = score;
+        document.getElementById('streakDisplay').textContent = streak;
+        document.getElementById('progressBar').style.width = ((currentIdx / quizData.length) * 100) + '%';
+
+        const catBadge = document.getElementById('categoryBadge');
+        catBadge.textContent = item.category;
+        catBadge.className = 'category-tag ' + (item.category.includes('סוניק') ? 'cat-sonic' : 'cat-mario');
+
+        document.getElementById('difficultyBadge').textContent = getDifficultyLabel(currentIdx);
+        document.getElementById('questionText').textContent = item.q;
+
+        const feedbackBanner = document.getElementById('feedbackBanner');
+        feedbackBanner.className = 'feedback-banner';
+        feedbackBanner.style.display = 'none';
+
+        const nextBtn = document.getElementById('nextBtn');
+        nextBtn.style.display = 'none';
+        nextBtn.textContent = currentIdx === quizData.length - 1 ? 'סיום וצפייה בתוצאה 🏆' : 'לשאלה הבאה ⬅️';
+
+        const container = document.getElementById('optionsContainer');
+        container.innerHTML = '';
+
+        item.options.forEach((optText, idx) => {
+            const btn = document.createElement('button');
+            btn.className = 'option-btn';
+            btn.innerHTML = `<span class="option-letter">${letters[idx]}</span><span>${optText}</span>`;
+            btn.onclick = (e) => selectOption(idx, btn, e);
+            container.appendChild(btn);
+        });
+    }
+
+    function selectOption(selectedIdx, btnElement, event) {
+        if (answered) return;
+        answered = true;
+
+        const item = quizData[currentIdx];
+        const allButtons = document.querySelectorAll('.option-btn');
+        allButtons.forEach(b => b.disabled = true);
+
+        const feedbackBanner = document.getElementById('feedbackBanner');
+
+        if (selectedIdx === item.answer) {
+            btnElement.classList.add('correct');
+            score++;
+            streak++;
+            document.getElementById('scoreDisplay').textContent = score;
+            document.getElementById('streakDisplay').textContent = streak;
+
+            playSound('correct');
+            triggerConfetti(streak >= 3);
+            if (event && event.clientX) {
+                spawnFloatingRing(event.clientX, event.clientY);
+            }
+
+            const praise = streak >= 5 ? `🔥 אש! רצף של ${streak} תשובות נכונות!` :
+                           streak >= 3 ? `⚡ מעולה! ${streak} ברצף!` :
+                           "🎉 תשובה נכונה! כל הכבוד!";
+            feedbackBanner.textContent = praise;
+            feedbackBanner.className = 'feedback-banner show-correct';
+        } else {
+            btnElement.classList.add('wrong');
+            allButtons[item.answer].classList.add('correct');
+            streak = 0;
+            document.getElementById('streakDisplay').textContent = streak;
+
+            playSound('wrong');
+            feedbackBanner.textContent = `❌ לא הפעם! התשובה הנכונה היא: ${item.options[item.answer]}`;
+            feedbackBanner.className = 'feedback-banner show-wrong';
+        }
+
+        document.getElementById('nextBtn').style.display = 'block';
+    }
+
+    function nextQuestion() {
+        currentIdx++;
+        if (currentIdx < quizData.length) {
+            loadQuestion();
+        } else {
+            showEndScreen();
+        }
+    }
+
+    function showEndScreen() {
+        document.getElementById('quizScreen').style.display = 'none';
+        document.getElementById('progressBar').style.width = '100%';
+        document.getElementById('endScreen').style.display = 'block';
+        document.getElementById('finalScore').textContent = score;
+
+        let msg = "";
+        if (score >= 45) msg = "מדהים! אתה מומחה על אמיתי בעולם של סוניק ומריו! 🏆⚡";
+        else if (score >= 35) msg = "תוצאה אדירה! שלטת ברוב השאלות הקשות! 🌟";
+        else if (score >= 25) msg = "יפה מאוד! יש לך ידע חזק מאוד בשני העולמות! 👏";
+        else msg = "כל הכבוד על ההתמדה! נסה שוב ותשפר את השיא! 💪";
+
+        document.getElementById('finalMessage').textContent = msg;
+        triggerConfetti(true);
+        setTimeout(() => triggerConfetti(true), 600);
+    }
+
+    function restartQuiz() {
+        currentIdx = 0;
+        score = 0;
+        streak = 0;
+        document.getElementById('endScreen').style.display = 'none';
+        document.getElementById('quizScreen').style.display = 'block';
+        loadQuestion();
+    }
+</script>
+</body>
+</html>
